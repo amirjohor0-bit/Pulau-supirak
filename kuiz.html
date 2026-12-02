@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e4faee">
+  <title>Kuiz Pulau Supirak</title>
+  <link rel="icon" href="./assets/cover.png" type="image/png">
+
+  <style>
+    :root {
+      color: #15305a;
+      background: #fff9ee;
+      font: 1rem/1.5 system-ui, sans-serif;
+      --biru: #1556b8;
+      --gelap: #15305a;
+      --garis: #ccdedf;
+      --mangga: #ffc956;
+      --lembut: #365369;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      padding-bottom: max(26px, env(safe-area-inset-bottom));
+      background: radial-gradient(ellipse at top, #dff9ef, transparent 68%), #fff9ee;
+    }
+
+    :focus-visible { outline: 3px solid var(--biru); outline-offset: 4px; }
+    a, button { -webkit-tap-highlight-color: transparent; }
+    button { font: inherit; cursor: pointer; }
+    img { display: block; max-width: 100%; }
+    .nav, main { width: min(820px, calc(100% - 32px)); margin-inline: auto; }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding: max(12px, env(safe-area-inset-top)) 0 12px;
+      border-bottom: 1px solid #b9d9cf;
+    }
+
+    .nav a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      color: var(--gelap);
+      font-weight: 700;
+      text-underline-offset: 4px;
+    }
+
+    .nav p { margin: 0; font: 700 clamp(1rem, 2.6vw, 1.35rem)/1.2 Georgia, serif; }
+    main { padding-top: clamp(20px, 5vw, 44px); }
+
+    .kad-kuiz {
+      padding: clamp(16px, 4vw, 34px);
+      border: 1px solid var(--garis);
+      border-radius: clamp(16px, 3vw, 26px);
+      background: #fff;
+      box-shadow: 0 12px 28px #15305a0e;
+    }
+
+    .kemajuan {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 14px;
+      color: var(--lembut);
+      font-size: .875rem;
+      font-weight: 700;
+    }
+
+    progress {
+      width: 105px;
+      height: 6px;
+      overflow: hidden;
+      appearance: none;
+      border: 0;
+      border-radius: 999px;
+      background: #dbeaf1;
+      color: var(--biru);
+    }
+
+    progress::-webkit-progress-bar { background: #dbeaf1; }
+    progress::-webkit-progress-value { background: var(--biru); }
+    progress::-moz-progress-bar { background: var(--biru); }
+
+    h1 {
+      margin: .55rem 0 .38rem;
+      font: 700 clamp(1.8rem, 5vw, 3rem)/1.12 Georgia, serif;
+      text-wrap: balance;
+    }
+
+    #arahan { margin: 0 0 1rem; color: var(--lembut); }
+
+    .pilihan {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(9px, 2.5vw, 16px);
+    }
+
+    .pilihan button {
+      display: grid;
+      min-width: 0;
+      grid-template-rows: auto 1fr;
+      padding: 0;
+      border: 2px solid #d5e5ec;
+      border-radius: 15px;
+      overflow: hidden;
+      background: #fff;
+      color: var(--gelap);
+      text-align: center;
+    }
+
+    .pilihan button:not([aria-disabled="true"]):hover {
+      border-color: #76a3d0;
+      box-shadow: 0 5px 13px #1556b81a;
+    }
+
+    .pilihan button[aria-disabled="true"] { cursor: default; }
+
+    .gambar-jawapan {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: #f2fbff;
+    }
+
+    .gambar-jawapan img { width: 100%; height: 100%; object-fit: contain; }
+
+    .gambar-jawapan[data-watak="supirak"] { background: radial-gradient(circle, #e4faef, #c8ebdf); }
+    .gambar-jawapan[data-watak="ragam"] { background: radial-gradient(circle, #fff7d9, #f7e6b6); }
+
+    .potret {
+      width: min(59%, 174px);
+      aspect-ratio: 1;
+      border: 3px solid #ffffffa0;
+      border-radius: 50%;
+      background: #fff9e8 url("./assets/image/ragam-supirak.png") no-repeat;
+      background-size: 330% auto;
+      box-shadow: 0 4px 12px #15305a15;
+    }
+
+    [data-watak="supirak"] .potret { background-color: #eefbf7; background-position: 25% 3px; }
+    [data-watak="ragam"] .potret { background-color: #fff6dc; background-position: 69% 3px; }
+
+    .label-jawapan {
+      display: grid;
+      min-height: 52px;
+      place-items: center;
+      padding: 8px;
+      font-size: clamp(.9rem, 2.1vw, 1.1rem);
+      font-weight: 750;
+    }
+
+    .pilihan button[data-keputusan="betul"] { border-color: #2f8066; }
+    [data-keputusan="betul"] .label-jawapan { background: #def5e8; }
+    .pilihan button[data-keputusan="salah"] { border-color: #a85843; }
+    [data-keputusan="salah"] .label-jawapan { background: #fff1e9; }
+
+    #maklum-balas {
+      margin: 14px 0 0;
+      color: var(--gelap);
+    }
+
+    #maklum-balas:not(:empty) {
+      padding: 11px 13px;
+      border-left: 4px solid #2f8066;
+      border-radius: 8px;
+      background: #e5f8ee;
+    }
+
+    #maklum-balas[data-keputusan="salah"] {
+      border-color: #a85843;
+      background: #fff2e9;
+    }
+
+    .tindakan {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 9px;
+      margin-top: 18px;
+    }
+
+    .butang {
+      display: inline-flex;
+      min-height: 46px;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 17px;
+      border: 1px solid #c78b31;
+      border-radius: 999px;
+      background: var(--mangga);
+      color: var(--gelap);
+      font-size: 1rem;
+      font-weight: 800;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .butang:not(:disabled):hover { background: #ffda81; }
+
+    .butang:disabled {
+      border-color: #d7e2ea;
+      background: #edf2f5;
+      color: #526679;
+      cursor: default;
+    }
+
+    .butang.garis { border-color: #a6bfdc; background: #f5fbff; }
+    .butang.garis:hover { background: #e8f4ff; }
+
+    .ringkasan { text-align: center; }
+    .ringkasan h1 { margin-top: 0; }
+    .ringkasan .tindakan { justify-content: center; }
+
+    #markah {
+      margin: .5rem 0 0;
+      color: var(--biru);
+      font: 700 clamp(2.7rem, 8vw, 4.5rem)/1 Georgia, serif;
+    }
+
+    #jumlah-betul { margin: .5rem 0 0; color: var(--lembut); }
+  </style>
+</head>
+
+<body>
+  <header class="nav">
+    <a id="kembali-babak" href="./viewer.html?scene=13">← Babak 13</a>
+    <p id="nama-kuiz">Kuiz Pulau Supirak</p>
+  </header>
+
+  <main>
+    <section id="kuiz" class="kad-kuiz" aria-labelledby="soalan">
+      <div class="kemajuan">
+        <span id="nombor-soalan"></span>
+        <progress id="kemajuan" aria-labelledby="nombor-soalan" value="1" max="3"></progress>
+      </div>
+
+      <h1 id="soalan" tabindex="-1"></h1>
+      <p id="arahan">Pilih satu jawapan.</p>
+      <div id="pilihan" class="pilihan"></div>
+      <p id="maklum-balas" role="status"></p>
+
+      <div class="tindakan">
+        <button id="seterusnya" class="butang" type="button" disabled>Seterusnya →</button>
+      </div>
+    </section>
+
+    <section id="keputusan" class="kad-kuiz ringkasan" aria-labelledby="tajuk-keputusan" hidden>
+      <h1 id="tajuk-keputusan" tabindex="-1">Kuiz selesai!</h1>
+      <p id="markah" aria-hidden="true"></p>
+      <p id="jumlah-betul"></p>
+
+      <div class="tindakan">
+        <button id="ulang" class="butang" type="button">Cuba lagi</button>
+        <a id="kembali-galeri" class="butang garis" href="./index.html#halaman">Kembali ke galeri</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let english = false;
+
+    try {
+      english = localStorage.getItem("pulau-supirak-ui") === "en";
+    } catch {
+      // Gunakan Bahasa Melayu jika pilihan bahasa tidak dapat dibaca.
+    }
+
+    const teks = (bm, en) => english ? en : bm;
+    document.documentElement.lang = teks("ms", "en");
+    document.title = teks("Kuiz Pulau Supirak", "Pulau Supirak Quiz");
+
+    const kuiz = document.getElementById("kuiz");
+    const nombor = document.getElementById("nombor-soalan");
+    const kemajuan = document.getElementById("kemajuan");
+    const soalan = document.getElementById("soalan");
+    const pilihan = document.getElementById("pilihan");
+    const maklumBalas = document.getElementById("maklum-balas");
+    const seterusnya = document.getElementById("seterusnya");
+    const keputusan = document.getElementById("keputusan");
+    const tajukKeputusan = document.getElementById("tajuk-keputusan");
+    const markah = document.getElementById("markah");
+    const jumlahBetul = document.getElementById("jumlah-betul");
+    const ulang = document.getElementById("ulang");
+
+    document.getElementById("nama-kuiz").textContent = document.title;
+    document.getElementById("kembali-babak").textContent = teks("← Babak 13", "← Scene 13");
+    document.getElementById("arahan").textContent = teks("Pilih satu jawapan.", "Choose one answer.");
+    document.getElementById("kembali-galeri").textContent = teks("Kembali ke galeri", "Back to gallery");
+    tajukKeputusan.textContent = teks("Kuiz selesai!", "Quiz complete!");
+    ulang.textContent = teks("Cuba lagi", "Play again");
+
+    const soalanKuiz = [
+      {
+        soalan: teks("Siapakah ibu Ragam?", "Who is Ragam’s mother?"),
+        pilihan: [
+          { label: "Supirak", watak: "supirak" },
+          { label: "Ragam", watak: "ragam" }
+        ],
+        jawapan: 0,
+        penjelasan: teks(
+          "Supirak ialah ibu Ragam. Mereka tinggal di sebuah kampung pesisir di Pitas.",
+          "Supirak is Ragam’s mother. They live in a coastal village in Pitas."
+        )
+      },
+      {
+        soalan: teks("Apakah impian Ragam?", "What does Ragam dream of doing?"),
+        pilihan: [
+          { label: teks("Tinggal di kampung", "Staying in the village"), gambar: "1.JPG" },
+          { label: teks("Belayar ke laut", "Sailing out to sea"), gambar: "6.JPG" }
+        ],
+        jawapan: 1,
+        penjelasan: teks(
+          "Ragam mahu belayar untuk membina kehidupan yang lebih baik buat ibunya.",
+          "Ragam wants to sail away to build a better life for his mother."
+        )
+      },
+      {
+        soalan: teks("Apakah yang berlaku pada kapal Ragam?", "What happens to Ragam’s ship?"),
+        pilihan: [
+          { label: teks("Kapal menjadi batu", "It turns to stone"), gambar: "12.JPG" },
+          { label: teks("Kapal terus belayar", "It sails on"), gambar: "6.JPG" }
+        ],
+        jawapan: 0,
+        penjelasan: teks(
+          "Kapal Ragam menjadi batu ketika ribut melanda.",
+          "Ragam’s ship turns to stone during the storm."
+        )
+      }
+    ];
+
+    let indeks = 0;
+    let betul = 0;
+    let sudahJawab = false;
+
+    function pilihJawapan(nomborPilihan) {
+      if (sudahJawab) return;
+
+      sudahJawab = true;
+      const item = soalanKuiz[indeks];
+      const tepat = nomborPilihan === item.jawapan;
+      if (tepat) betul += 1;
+
+      for (const [i, butang] of [...pilihan.children].entries()) {
+        butang.setAttribute("aria-disabled", "true");
+        butang.tabIndex = -1;
+        if (i === item.jawapan) butang.dataset.keputusan = "betul";
+        else if (i === nomborPilihan) butang.dataset.keputusan = "salah";
+      }
+
+      maklumBalas.dataset.keputusan = tepat ? "betul" : "salah";
+      const awalan = tepat
+        ? teks("Betul!", "Correct!")
+        : teks("Jawapan yang tepat ialah", "The correct answer is") + " " + item.pilihan[item.jawapan].label + ".";
+      maklumBalas.textContent = awalan + " " + item.penjelasan;
+      seterusnya.disabled = false;
+    }
+
+    function paparSoalan(fokus = false) {
+      const item = soalanKuiz[indeks];
+      const jumlah = soalanKuiz.length;
+      sudahJawab = false;
+
+      nombor.textContent = teks(`Soalan ${indeks + 1} daripada ${jumlah}`, `Question ${indeks + 1} of ${jumlah}`);
+      kemajuan.max = jumlah;
+      kemajuan.value = indeks + 1;
+      soalan.textContent = item.soalan;
+      maklumBalas.textContent = "";
+      delete maklumBalas.dataset.keputusan;
+      seterusnya.disabled = true;
+      seterusnya.textContent = indeks === jumlah - 1
+        ? teks("Lihat keputusan →", "See results →")
+        : teks("Seterusnya →", "Next →");
+
+      pilihan.replaceChildren(...item.pilihan.map((jawapan, i) => {
+        const butang = document.createElement("button");
+        butang.type = "button";
+
+        const visual = document.createElement("span");
+        visual.className = "gambar-jawapan";
+        visual.setAttribute("aria-hidden", "true");
+
+        if (jawapan.watak) {
+          visual.dataset.watak = jawapan.watak;
+          const potret = document.createElement("span");
+          potret.className = "potret";
+          visual.append(potret);
+        } else {
+          const gambar = document.createElement("img");
+          gambar.src = "./assets/image/" + jawapan.gambar;
+          gambar.alt = "";
+          visual.append(gambar);
+        }
+
+        const label = document.createElement("span");
+        label.className = "label-jawapan";
+        label.textContent = jawapan.label;
+
+        butang.append(visual, label);
+        butang.addEventListener("click", () => pilihJawapan(i));
+        return butang;
+      }));
+
+      if (fokus) soalan.focus();
+    }
+
+    seterusnya.addEventListener("click", () => {
+      if (!sudahJawab) return;
+
+      if (indeks < soalanKuiz.length - 1) {
+        indeks += 1;
+        paparSoalan(true);
+        return;
+      }
+
+      markah.textContent = `${betul} / ${soalanKuiz.length}`;
+      jumlahBetul.textContent = teks(
+        `${betul} daripada ${soalanKuiz.length} jawapan betul.`,
+        `${betul} of ${soalanKuiz.length} answers correct.`
+      );
+      kuiz.hidden = true;
+      keputusan.hidden = false;
+      tajukKeputusan.focus();
+    });
+
+    ulang.addEventListener("click", () => {
+      indeks = 0;
+      betul = 0;
+      keputusan.hidden = true;
+      kuiz.hidden = false;
+      paparSoalan(true);
+    });
+
+    paparSoalan();
+  </script>
+</body>
+</html>

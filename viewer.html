@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Galeri 3D · Pulau Supirak</title>
+  <link rel="icon" href="./assets/cover.png" type="image/png">
+
+  <style>
+    :root {
+      --gelap: #112945;
+      --biru: #1d7286;
+      --kuning: #ffc956;
+      --putih: #f7fbff;
+      font-family: system-ui, sans-serif;
+      color: var(--putih);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      display: grid;
+      grid-template-rows: auto minmax(250px, 1fr) auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 50% 35%, var(--biru), transparent 75%),
+        #112745;
+    }
+
+    body[data-suasana="kampung"] { --biru: #33849a; }
+    body[data-suasana="ribut"] { --biru: #515b80; }
+    body[data-suasana="tenang"] { --biru: #297b83; }
+
+    button, select { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .48; cursor: default; }
+    :focus-visible { outline: 3px solid var(--kuning); outline-offset: 3px; }
+
+    .bar-atas {
+      display: grid;
+      grid-template-columns: 1fr minmax(0, auto) 1fr;
+      align-items: center;
+      gap: 12px;
+      padding: max(14px, env(safe-area-inset-top)) 16px 8px;
+    }
+
+    .bar-atas > a { justify-self: start; }
+    .tajuk { text-align: center; }
+
+    .tajuk h1 {
+      margin: 0 0 7px;
+      font: 700 clamp(1.45rem, 3vw, 2.3rem)/1.12 Georgia, serif;
+    }
+
+    #nombor {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #dff5ff;
+      color: #102942;
+      font-size: .9rem;
+      font-weight: 800;
+    }
+
+    .bahasa { display: flex; justify-self: end; gap: 7px; }
+
+    .butang {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 13px;
+      border: 1px solid #ffffff35;
+      border-radius: 12px;
+      background: var(--gelap);
+      color: var(--putih);
+      text-align: center;
+      text-decoration: none;
+      font-weight: 700;
+    }
+
+    .butang:not(:disabled):hover { background: #204269; }
+
+    #pentas { position: relative; overflow: hidden; min-width: 0; }
+
+    #pentas canvas, #gambar-ganti {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #pentas canvas { display: block; touch-action: none; }
+    #gambar-ganti { object-fit: contain; padding: 12px; }
+
+    #status-model {
+      position: absolute;
+      z-index: 1;
+      left: 50%;
+      bottom: 12px;
+      width: max-content;
+      max-width: calc(100% - 28px);
+      transform: translateX(-50%);
+      margin: 0;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: var(--gelap);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .akses-watak {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 2;
+    }
+
+    .akses-watak:not(:focus) { clip-path: inset(50%); }
+
+    #kad-watak {
+      position: absolute;
+      right: 16px;
+      bottom: 12px;
+      z-index: 3;
+      width: min(330px, calc(100% - 24px));
+      padding: 14px 16px 16px;
+      border: 1px solid #adcfdd;
+      border-radius: 14px;
+      background: #f5fbff;
+      color: var(--gelap);
+      box-shadow: 0 12px 28px #0b1c3880;
+    }
+
+    .kepala-kad-watak {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #nama-watak { margin: 0; font: bold 1.45rem/1.18 Georgia, serif; }
+    #keterangan-watak { margin: 4px 0 0; font-size: .95rem; line-height: 1.5; }
+
+    #tutup-kad-watak {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 10px;
+      background: #e0edf6;
+      color: var(--gelap);
+      font-size: 1.4rem;
+    }
+
+    #tutup-kad-watak:hover { background: #cfe3f1; }
+    #tutup-kad-watak:focus-visible { outline-color: #215681; }
+
+    @media (max-width: 600px) {
+      #kad-watak { inset-inline: 12px; margin-inline: auto; }
+    }
+
+    .bar-bawah {
+      display: grid;
+      gap: 9px;
+      padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+      text-align: center;
+    }
+
+    #senarai-halaman, .kawalan {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    #senarai-halaman .butang { min-width: 42px; padding-inline: 8px; }
+
+    #senarai-halaman [aria-current="page"],
+    #main-audio:not(:disabled),
+    #senarai-halaman [aria-current="page"]:hover,
+    #main-audio:not(:disabled):hover {
+      background: var(--kuning);
+      color: #112745;
+      border-color: transparent;
+    }
+
+    #buka-kuiz {
+      border-color: var(--kuning);
+      color: #ffe097;
+    }
+
+    #petunjuk, #status-audio { margin: 0; font-size: .85rem; }
+    #status-audio:empty { display: none; }
+    #status-audio { color: #ffe0a3; }
+
+    @media (max-width: 600px) {
+      .bar-atas { grid-template-columns: 1fr auto; padding-inline: 10px; }
+      .tajuk { grid-column: 1 / -1; grid-row: 2; }
+      .butang { padding-inline: 9px; font-size: .82rem; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+
+<body>
+  <header class="bar-atas">
+    <a class="butang" id="kembali" href="./index.html#halaman">← Galeri</a>
+
+    <div class="tajuk">
+      <h1 id="tajuk">Pulau Supirak</h1>
+      <span id="nombor"></span>
+    </div>
+
+    <div class="bahasa">
+      <select class="butang" id="bahasa" aria-label="Bahasa narasi">
+        <option value="bm">BM</option>
+        <option value="en">EN</option>
+        <option value="tambonuo">Tambonuo</option>
+      </select>
+      <button class="butang" id="bisu" type="button" aria-pressed="false">Bisu</button>
+    </div>
+  </header>
+
+  <main id="pentas" aria-labelledby="tajuk">
+    <img id="gambar-ganti" alt="" hidden>
+    <p id="status-model" role="status">Memuatkan model 3D…</p>
+
+    <div id="akses-watak" hidden>
+      <button id="akses-supirak" class="butang akses-watak" type="button"
+              aria-haspopup="dialog" aria-controls="kad-watak" aria-expanded="false">
+        Kenali Supirak
+      </button>
+      <button id="akses-ragam" class="butang akses-watak" type="button"
+              aria-haspopup="dialog" aria-controls="kad-watak" aria-expanded="false">
+        Kenali Ragam
+      </button>
+    </div>
+
+    <aside id="kad-watak" role="dialog" aria-labelledby="nama-watak"
+           aria-describedby="keterangan-watak" hidden>
+      <div class="kepala-kad-watak">
+        <h2 id="nama-watak"></h2>
+        <button id="tutup-kad-watak" type="button" aria-label="Tutup penerangan watak">×</button>
+      </div>
+      <p id="keterangan-watak"></p>
+    </aside>
+  </main>
+
+  <footer class="bar-bawah">
+    <nav id="senarai-halaman" aria-label="Halaman cerita"></nav>
+
+    <div class="kawalan">
+      <button class="butang" id="sebelum" type="button">Sebelumnya</button>
+      <button class="butang" id="main-audio" type="button">▶ Dengar Narasi</button>
+      <button class="butang" id="selepas" type="button">Seterusnya</button>
+      <a class="butang" id="buka-kuiz" href="./kuiz.html" hidden>Cuba Kuiz →</a>
+      <button class="butang" id="set-semula" type="button">Set Semula</button>
+    </div>
+
+    <p id="status-audio" role="status"></p>
+    <p id="petunjuk">Seret untuk putar · Cubit atau skrol untuk zum</p>
+    <audio id="narasi" preload="none"></audio>
+  </footer>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+    import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+    import { scenes } from "./scenes.js";
+    import { ciptaAwanFikiran } from "./kenangan.js";
+    import { ciptaSfx } from "./sfx.js";
+
+    const sfx = ciptaSfx();
+
+    const pentas = document.getElementById("pentas");
+    const gambarGanti = document.getElementById("gambar-ganti");
+    const statusModel = document.getElementById("status-model");
+    const tajuk = document.getElementById("tajuk");
+    const nombor = document.getElementById("nombor");
+    const kembali = document.getElementById("kembali");
+    const senarai = document.getElementById("senarai-halaman");
+    const sebelum = document.getElementById("sebelum");
+    const selepas = document.getElementById("selepas");
+    const bukaKuiz = document.getElementById("buka-kuiz");
+    const setSemula = document.getElementById("set-semula");
+    const pilihanBahasa = document.getElementById("bahasa");
+    const bisu = document.getElementById("bisu");
+    const mainAudio = document.getElementById("main-audio");
+    const statusAudio = document.getElementById("status-audio");
+    const audio = document.getElementById("narasi");
+
+    const folderNarasi = { bm: "bm", en: "bi", tambonuo: null };
+
+    function bacaSimpanan(kunci) {
+      try {
+        return localStorage.getItem(kunci);
+      } catch {
+        return null;
+      }
+    }
+
+    const english = bacaSimpanan("pulau-supirak-ui") === "en";
+    const teks = (bm, en) => english ? en : bm;
+    const bahasaSimpan = bacaSimpanan("bahasa-narasi");
+    pilihanBahasa.value = Object.hasOwn(folderNarasi, bahasaSimpan) ? bahasaSimpan : "bm";
+
+    document.documentElement.lang = teks("ms", "en");
+    kembali.textContent = teks("← Galeri", "← Back to Gallery");
+    sebelum.textContent = teks("Sebelumnya", "Previous");
+    selepas.textContent = teks("Seterusnya", "Next");
+    bukaKuiz.textContent = teks("Cuba Kuiz →", "Take the Quiz →");
+    setSemula.textContent = teks("Set Semula", "Reset View");
+    pilihanBahasa.setAttribute("aria-label", teks("Bahasa narasi", "Narration language"));
+    senarai.setAttribute("aria-label", teks("Halaman cerita", "Story pages"));
+    document.getElementById("petunjuk").textContent = teks(
+      "Seret untuk putar · Cubit atau skrol untuk zum",
+      "Drag to rotate · Pinch or scroll to zoom"
+    );
+
+    const dunia = new THREE.Scene();
+    const kamera = new THREE.PerspectiveCamera(38, 1, 0.01, 100);
+
+    // Babak pantai bermula dari arah laut. Sudut babak lain ikut kedudukan aksi utama.
+    const azimutKameraAsas = -42;
+    const azimutKameraBabak = {
+      6: 48,
+      8: 48,
+      13: 48
+    };
+    const arahKamera = new THREE.Spherical(1, THREE.MathUtils.degToRad(63), 0);
+    const jam = new THREE.Clock();
+    const draco = new DRACOLoader().setDecoderPath(
+      "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/"
+    );
+    const pemuat = new GLTFLoader().setDRACOLoader(draco);
+
+    let renderer;
+    let orbit;
+    let model;
+    let babakAktif;
+    let versiModel = 0;
+    let versiAudio = 0;
+    let narasiDiminta = false;
+
+    const aksesWatak = document.getElementById("akses-watak");
+    const kadWatak = document.getElementById("kad-watak");
+    const namaWatak = document.getElementById("nama-watak");
+    const keteranganWatak = document.getElementById("keterangan-watak");
+    const tutupKadWatak = document.getElementById("tutup-kad-watak");
+    const petunjuk = document.getElementById("petunjuk");
+    const petunjukAsas = petunjuk.textContent;
+
+    const senaraiWatak = [
+      {
+        nama: "Supirak",
+        rig: "Armature.001",
+        keterangan: teks(
+          "Supirak ialah ibu Ragam. Mereka tinggal di sebuah kampung di pesisir Pitas, Sabah.",
+          "Supirak is Ragam’s mother. They live in a coastal village in Pitas, Sabah."
+        ),
+        butang: document.getElementById("akses-supirak")
+      },
+      {
+        nama: "Ragam",
+        rig: "Armature",
+        keterangan: teks(
+          "Ragam tinggal bersama ibunya, Supirak. Dia bermimpi untuk belayar dan membina kehidupan yang lebih baik buat ibunya.",
+          "Ragam lives with his mother, Supirak. He dreams of sailing to build a better life for her."
+        ),
+        butang: document.getElementById("akses-ragam")
+      }
+    ];
+
+    const pancaranWatak = new THREE.Raycaster();
+    const kedudukanPenuding = new THREE.Vector2();
+    const sisihanSentuh = [[-4, 0], [4, 0], [0, -4], [0, 4]];
+    const hadSeret = 8;
+    let kadAktif = null;
+    let tekanMula = null;
+
+    function sembunyikanKadWatak(pulangFokus = false) {
+      if (!kadAktif) return;
+
+      const { watak, dariPapanKekunci } = kadAktif;
+      kadWatak.hidden = true;
+      watak.butang.setAttribute("aria-expanded", "false");
+      kadAktif = null;
+
+      if (pulangFokus && dariPapanKekunci && !aksesWatak.hidden) {
+        watak.butang.focus({ preventScroll: true });
+      }
+    }
+
+    function bukaKadWatak(watak, dariPapanKekunci = false) {
+      if (kadAktif?.watak === watak) return;
+
+      sembunyikanKadWatak();
+      kadAktif = { watak, dariPapanKekunci };
+      namaWatak.textContent = watak.nama;
+      keteranganWatak.textContent = watak.keterangan;
+      watak.butang.setAttribute("aria-expanded", "true");
+      kadWatak.hidden = false;
+      tutupKadWatak.focus({ preventScroll: true });
+    }
+
+    tutupKadWatak.setAttribute("aria-label", teks("Tutup penerangan watak", "Close character information"));
+    tutupKadWatak.addEventListener("click", () => sembunyikanKadWatak(true));
+
+    document.addEventListener("keydown", (acara) => {
+      if (acara.key !== "Escape" || !kadAktif) return;
+      acara.preventDefault();
+      sembunyikanKadWatak(true);
+    });
+
+    for (const watak of senaraiWatak) {
+      watak.butang.textContent = teks(`Kenali ${watak.nama}`, `Meet ${watak.nama}`);
+      watak.butang.addEventListener("click", () => bukaKadWatak(watak, true));
+    }
+
+    function tutupInteraksiWatak() {
+      tekanMula = null;
+      sembunyikanKadWatak();
+      aksesWatak.hidden = true;
+      petunjuk.textContent = petunjukAsas;
+    }
+
+    function sediakanSasaranWatak(objek) {
+      const sasaran = new Map();
+
+      for (const watak of senaraiWatak) {
+        const rig = objek.getObjectByName(watak.rig) ??
+          objek.getObjectByName(watak.rig.replace(".", ""));
+        if (!rig) continue;
+
+        objek.traverse((nod) => {
+          if (!nod.isSkinnedMesh) return;
+          const tulang = nod.skeleton.bones[0];
+          if (tulang && rig.getObjectById(tulang.id)) sasaran.set(nod, watak);
+        });
+      }
+
+      return sasaran;
+    }
+
+    function cariWatakPadaPenuding(acara, kanvas) {
+      const { sasaranWatak } = model;
+      const skrin = kanvas.getBoundingClientRect();
+      const x = acara.clientX - skrin.left;
+      const y = acara.clientY - skrin.top;
+
+      if (x < 0 || y < 0 || x >= skrin.width || y >= skrin.height) return;
+
+      kamera.updateMatrixWorld();
+      model.diorama.updateMatrixWorld(true);
+      const meshWatak = [...sasaranWatak.keys()];
+
+      for (const mesh of meshWatak) {
+        // Kotak dan sfera ikut pose animasi ketika badan ditekan.
+        mesh.computeBoundingBox();
+        mesh.boundingSphere ??= new THREE.Sphere();
+        mesh.boundingBox.getBoundingSphere(mesh.boundingSphere);
+      }
+
+      function tembusWatak(sisihX, sisihY) {
+        kedudukanPenuding.set(
+          ((x + sisihX) / skrin.width) * 2 - 1,
+          1 - ((y + sisihY) / skrin.height) * 2
+        );
+        pancaranWatak.setFromCamera(kedudukanPenuding, kamera);
+        return pancaranWatak.intersectObjects(meshWatak, false)[0];
+      }
+
+      let kena = tembusWatak(0, 0);
+
+      if (!kena && acara.pointerType === "touch") {
+        // Sentuhan menerima toleransi kecil apabila watak kelihatan kecil di telefon.
+        for (const [dx, dy] of sisihanSentuh) {
+          kena = tembusWatak(dx, dy);
+          if (kena) break;
+        }
+      }
+
+      if (!kena) return;
+
+      // Semak penghalang sekali, selepas sentuhan mengenai mesh watak.
+      const latar = model.objek.getObjectByName("Mesh_0");
+      if (latar) {
+        pancaranWatak.far = kena.distance;
+        const terhalang = pancaranWatak.intersectObject(latar, false).length > 0;
+        pancaranWatak.far = Infinity;
+        if (terhalang) return;
+      }
+
+      return sasaranWatak.get(kena.object);
+    }
+
+    function mulaTekanWatak(acara) {
+      if (tekanMula) {
+        tekanMula = null;
+        return;
+      }
+
+      if (!model?.sasaranWatak?.size || !acara.isPrimary || acara.button !== 0 ||
+          acara.shiftKey || acara.ctrlKey || acara.metaKey || acara.altKey) return;
+
+      tekanMula = { id: acara.pointerId, x: acara.clientX, y: acara.clientY };
+    }
+
+    function semakSeretanWatak(acara) {
+      if (tekanMula?.id !== acara.pointerId) return;
+
+      const jarak = Math.hypot(acara.clientX - tekanMula.x, acara.clientY - tekanMula.y);
+      if (jarak > hadSeret) tekanMula = null;
+    }
+
+    function tamatTekanWatak(acara) {
+      semakSeretanWatak(acara);
+      if (tekanMula?.id !== acara.pointerId) return;
+
+      tekanMula = null;
+      const watak = cariWatakPadaPenuding(acara, acara.currentTarget);
+      if (watak) bukaKadWatak(watak);
+    }
+
+    function paparStatusModel(mesej) {
+      statusModel.textContent = mesej;
+      statusModel.hidden = !mesej;
+    }
+
+    function kemasKiniButangAudio() {
+      const sedangMain = narasiDiminta || (!audio.paused && !audio.ended);
+      sfx.tetapkanNarasi(sedangMain);
+      sfx.tetapkanBisu(audio.muted);
+
+      mainAudio.textContent = sedangMain
+        ? teks("■ Henti Narasi", "■ Stop Narration")
+        : teks("▶ Dengar Narasi", "▶ Play Narration");
+
+      bisu.textContent = audio.muted ? teks("Buka Bunyi", "Unmute") : teks("Bisu", "Mute");
+      bisu.setAttribute("aria-pressed", String(audio.muted));
+    }
+
+    function hentiAudio() {
+      versiAudio += 1;
+      narasiDiminta = false;
+      audio.pause();
+      if (audio.readyState > 0) audio.currentTime = 0;
+      kemasKiniButangAudio();
+    }
+
+    function sediakanAudio() {
+      hentiAudio();
+
+      const folder = folderNarasi[pilihanBahasa.value];
+      mainAudio.disabled = !folder;
+      statusAudio.textContent = "";
+
+      if (folder) {
+        const nama = encodeURIComponent(`PAGE ${babakAktif.halaman}.mp3`);
+        audio.src = `./assets/audio/narasi/${folder}/${nama}`;
+      } else {
+        audio.removeAttribute("src");
+        audio.load();
+        statusAudio.textContent = teks(
+          "Rakaman Tambonuo dalam persediaan.",
+          "Tambonuo narration is in preparation."
+        );
+      }
+    }
+
+    async function mainkanAudio() {
+      const versi = ++versiAudio;
+      narasiDiminta = true;
+      kemasKiniButangAudio();
+      statusAudio.textContent = "";
+
+      try {
+        await audio.play();
+      } catch (ralat) {
+        if (versi !== versiAudio) return;
+
+        statusAudio.textContent = teks(
+          "Rakaman halaman ini gagal dimainkan.",
+          "The narration for this page could not play."
+        );
+        console.error(ralat);
+      } finally {
+        if (versi === versiAudio) {
+          narasiDiminta = false;
+          kemasKiniButangAudio();
+        }
+      }
+    }
+
+    mainAudio.addEventListener("click", () => {
+      if (!narasiDiminta && (audio.paused || audio.ended)) {
+        void mainkanAudio();
+      } else {
+        hentiAudio();
+      }
+    });
+
+    bisu.addEventListener("click", () => {
+      audio.muted = !audio.muted;
+      kemasKiniButangAudio();
+    });
+
+    for (const acara of ["play", "pause", "ended"]) {
+      audio.addEventListener(acara, kemasKiniButangAudio);
+    }
+
+    pilihanBahasa.addEventListener("change", () => {
+      const sambung = narasiDiminta || (!audio.paused && !audio.ended);
+
+      try {
+        localStorage.setItem("bahasa-narasi", pilihanBahasa.value);
+      } catch {
+        // Bahasa boleh ditukar untuk sesi ini.
+      }
+
+      sediakanAudio();
+      if (sambung && !mainAudio.disabled) void mainkanAudio();
+    });
+
+    function buangAset(akar) {
+      const aset = new Set();
+      const imej = new Set();
+
+      akar.traverse((objek) => {
+        if (objek.geometry) aset.add(objek.geometry);
+        if (objek.skeleton) aset.add(objek.skeleton);
+        if (!objek.material) return;
+
+        for (const bahan of [objek.material].flat()) {
+          aset.add(bahan);
+
+          for (const nilai of Object.values(bahan)) {
+            if (!nilai?.isTexture) continue;
+            aset.add(nilai);
+            if (nilai.image) imej.add(nilai.image);
+          }
+        }
+      });
+
+      for (const item of aset) item.dispose();
+      for (const item of imej) item.close?.();
+    }
+
+    function buangModel() {
+      if (!model) return;
+
+      model.diorama.removeFromParent();
+      model.mixer.stopAllAction();
+      model.mixer.uncacheRoot(model.objek);
+      buangAset(model.diorama);
+      model = undefined;
+    }
+
+    function setKamera() {
+      if (!model || !orbit) return;
+
+      const separuhTinggi = THREE.MathUtils.degToRad(kamera.fov / 2);
+      const separuhLebar = Math.atan(Math.tan(separuhTinggi) * kamera.aspect);
+      const sudut = Math.min(separuhTinggi, separuhLebar);
+      const ruang = babakAktif.halaman === 8 ? 1.18 : 1.05;
+      const jarak = ruang * model.jejari / Math.sin(sudut);
+
+      // Habiskan gerakan orbit yang masih berbaki sebelum menetapkan pandangan.
+      const redaman = orbit.enableDamping;
+      orbit.enableDamping = false;
+      orbit.update();
+      orbit.enableDamping = redaman;
+
+      const azimut = azimutKameraBabak[babakAktif.halaman] ?? azimutKameraAsas;
+      arahKamera.theta = THREE.MathUtils.degToRad(azimut);
+      orbit.target.set(0, babakAktif.halaman === 8 ? 0.045 : 0, 0);
+      kamera.position.setFromSpherical(arahKamera).multiplyScalar(jarak).add(orbit.target);
+
+      const zumDekat = [5, 11, 12, 13].includes(babakAktif.halaman);
+      kamera.near = zumDekat
+        ? Math.max(0.001, model.jejari * 0.015)
+        : Math.max(0.001, jarak / 100);
+      kamera.far = Math.max(100, jarak * 10);
+      kamera.updateProjectionMatrix();
+
+      orbit.minDistance = model.jejari * (zumDekat ? 0.10 : 0.45);
+      orbit.maxDistance = jarak * 4;
+      orbit.update();
+      orbit.saveState();
+    }
+
+    function ubahSaiz() {
+      const lebar = Math.max(pentas.clientWidth, 1);
+      const tinggi = Math.max(pentas.clientHeight, 1);
+      renderer.setSize(lebar, tinggi, false);
+      kamera.aspect = lebar / tinggi;
+      kamera.updateProjectionMatrix();
+      setKamera();
+    }
+
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      pentas.prepend(renderer.domElement);
+
+      orbit = new OrbitControls(kamera, renderer.domElement);
+      orbit.enableDamping = true;
+      orbit.enablePan = true;
+      orbit.zoomToCursor = true;
+
+      const kanvas = renderer.domElement;
+      kanvas.addEventListener("pointerdown", mulaTekanWatak);
+      kanvas.addEventListener("pointermove", semakSeretanWatak);
+      kanvas.addEventListener("pointerup", tamatTekanWatak);
+      kanvas.addEventListener("pointercancel", () => { tekanMula = null; });
+      kanvas.addEventListener("wheel", () => { tekanMula = null; }, { passive: true });
+
+      const cahaya = new THREE.HemisphereLight(0xffffff, 0x8a9c82, 2.05);
+      const utama = new THREE.DirectionalLight(0xffedd1, 2.12);
+      utama.position.set(2.5, 4, 3.5);
+      dunia.add(cahaya, utama);
+
+      new ResizeObserver(ubahSaiz).observe(pentas);
+      ubahSaiz();
+
+      renderer.setAnimationLoop(() => {
+        const delta = Math.min(jam.getDelta(), 0.075);
+
+        if (model) {
+          model.mixer.update(delta);
+          model.awanFikiran?.();
+        }
+
+        orbit.update();
+        renderer.render(dunia, kamera);
+      });
+    } catch (ralat) {
+      renderer?.dispose();
+      renderer?.domElement.remove();
+      renderer = undefined;
+      console.error(ralat);
+    }
+
+    function sediakanModel(gltf, babak) {
+      const objek = gltf.scene;
+      const ukuranTepat = babak.halaman === 7;
+      if (ukuranTepat) objek.updateMatrixWorld(true);
+
+      const kotak = new THREE.Box3().setFromObject(objek, ukuranTepat);
+      if (kotak.isEmpty()) throw new Error("Model GLB kosong.");
+
+      const tengah = kotak.getCenter(new THREE.Vector3());
+      const saiz = kotak.getSize(new THREE.Vector3());
+      const skala = 1 / Math.max(saiz.x, saiz.y, saiz.z, 0.001);
+
+      const tapak = new THREE.Group();
+      tapak.position.copy(tengah).negate();
+      tapak.add(objek);
+
+      const diorama = new THREE.Group();
+      diorama.scale.setScalar(skala);
+      diorama.add(tapak);
+
+      const mixer = new THREE.AnimationMixer(objek);
+      for (const klip of gltf.animations) {
+        mixer.clipAction(klip).setLoop(THREE.LoopRepeat, Infinity).play();
+      }
+
+      const awanFikiran = ciptaAwanFikiran(
+        babak.halaman, gltf, diorama, Math.max(saiz.x, saiz.z, 0.001), mixer
+      );
+
+      const jejari = Math.max(saiz.length() * skala / 2, 0.15);
+      const sasaranWatak = babak.halaman === 1 ? sediakanSasaranWatak(objek) : null;
+
+      return { diorama, mixer, objek, awanFikiran, jejari, sasaranWatak };
+    }
+
+    function paparGambar(babak, mesej) {
+      gambarGanti.src = `./assets/image/${babak.halaman}.JPG`;
+      gambarGanti.alt = teks(babak.tajukBM, babak.tajukEN);
+      gambarGanti.hidden = false;
+      paparStatusModel(mesej);
+    }
+
+    async function bukaBabak(babak) {
+      if (!babak || babakAktif === babak) return;
+
+      sfx.pilihHalaman(null);
+      babakAktif = babak;
+      const versi = ++versiModel;
+
+      tutupInteraksiWatak();
+      buangModel();
+      gambarGanti.hidden = true;
+      setSemula.disabled = true;
+
+      const nama = teks(babak.tajukBM, babak.tajukEN);
+      document.title = `${nama} · Pulau Supirak`;
+      document.body.dataset.suasana = babak.suasana;
+      tajuk.textContent = nama;
+      nombor.textContent = `${teks("Halaman", "Page")} ${babak.halaman} / ${scenes.length}`;
+      sebelum.disabled = babak === scenes[0];
+      const babakAkhir = babak === scenes.at(-1);
+      selepas.hidden = babakAkhir;
+      bukaKuiz.hidden = !babakAkhir;
+
+      for (const butang of senarai.children) {
+        if (Number(butang.dataset.halaman) === babak.halaman) {
+          butang.setAttribute("aria-current", "page");
+        } else {
+          butang.removeAttribute("aria-current");
+        }
+      }
+
+      const url = new URL(location.href);
+      url.searchParams.set("scene", babak.halaman);
+      history.replaceState(null, "", url);
+
+      sediakanAudio();
+      sfx.pilihHalaman(babak.halaman);
+
+      if (!renderer) {
+        paparGambar(babak, teks("Paparan 3D memerlukan WebGL.", "The 3D viewer needs WebGL."));
+        return;
+      }
+
+      paparStatusModel(teks("Memuatkan model 3D…", "Loading 3D model…"));
+
+      let gltf;
+
+      try {
+        gltf = await pemuat.loadAsync(babak.model);
+
+        if (versi !== versiModel) {
+          buangAset(gltf.scene);
+          return;
+        }
+
+        model = sediakanModel(gltf, babak);
+        dunia.add(model.diorama);
+        setKamera();
+        setSemula.disabled = false;
+
+        if (model.sasaranWatak?.size) {
+          const watakTersedia = new Set(model.sasaranWatak.values());
+          for (const watak of senaraiWatak) {
+            watak.butang.hidden = !watakTersedia.has(watak);
+          }
+
+          aksesWatak.hidden = false;
+          petunjuk.textContent = petunjukAsas + teks(
+            " · Tekan pada watak untuk kenali mereka",
+            " · Tap a character to learn about them"
+          );
+        }
+
+        paparStatusModel("");
+      } catch (ralat) {
+        if (versi !== versiModel) return;
+
+        if (model) buangModel();
+        else if (gltf) buangAset(gltf.scene);
+
+        paparGambar(babak, teks("Model 3D gagal dimuatkan.", "The 3D model could not load."));
+        console.error(babak.model, ralat);
+      }
+    }
+
+    for (const babak of scenes) {
+      const butang = document.createElement("button");
+      butang.type = "button";
+      butang.className = "butang";
+      butang.dataset.halaman = babak.halaman;
+      butang.textContent = babak.halaman;
+      butang.setAttribute("aria-label", `${teks("Halaman", "Page")} ${babak.halaman}`);
+      butang.addEventListener("click", () => void bukaBabak(babak));
+      senarai.append(butang);
+    }
+
+    sebelum.addEventListener("click", () => {
+      void bukaBabak(scenes[scenes.indexOf(babakAktif) - 1]);
+    });
+
+    selepas.addEventListener("click", () => {
+      void bukaBabak(scenes[scenes.indexOf(babakAktif) + 1]);
+    });
+
+    setSemula.addEventListener("click", setKamera);
+
+    // Aktifkan bunyi latar selepas pengguna berinteraksi dengan halaman.
+    document.addEventListener("click", () => void sfx.aktifkan());
+
+    function aktifkanDariPentas(acara) {
+      if (acara.type === "pointerdown" && acara.pointerType !== "mouse") return;
+      void sfx.aktifkan();
+    }
+
+    pentas.addEventListener("pointerdown", aktifkanDariPentas);
+    pentas.addEventListener("pointerup", aktifkanDariPentas);
+
+    window.addEventListener("pagehide", () => {
+      sfx.pilihHalaman(null);
+      hentiAudio();
+    });
+
+    window.addEventListener("pageshow", (acara) => {
+      if (acara.persisted && babakAktif) sfx.pilihHalaman(babakAktif.halaman);
+    });
+
+    const parameter = new URLSearchParams(location.search);
+    const halaman = Number(parameter.get("scene") ?? parameter.get("page") ?? 1);
+    kemasKiniButangAudio();
+    void bukaBabak(scenes.find((babak) => babak.halaman === halaman) ?? scenes[0]);
+  </script>
+</body>
+</html>
